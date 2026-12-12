@@ -1,0 +1,533 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Krillion study deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column. Header = name, add button, progress bar. Two tabs: Study (one big prompt at a time) and Deck (add form on top, searchable list below). */
+:root{
+  --bg:#edf3f5; --surface:#ffffff; --surface2:#dfe9ed; --ink:#0c2230; --muted:#4f6d7c; --line:#c6d6dc;
+  --accent:#cf3f1a; --accent-ink:#ffffff; --good:#1c7656; --on-good:#ffffff; --bad:#b0321c; --warn:#8f5d00;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#07151e; --surface:#0d2230; --surface2:#143144; --ink:#e4eff4; --muted:#93aebb; --line:#1f3d50;
+    --accent:#ff7d57; --accent-ink:#230c04; --good:#4cc79a; --on-good:#04251a; --bad:#ff8a78; --warn:#e0b050; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#07151e; --surface:#0d2230; --surface2:#143144; --ink:#e4eff4; --muted:#93aebb; --line:#1f3d50;
+  --accent:#ff7d57; --accent-ink:#230c04; --good:#4cc79a; --on-good:#04251a; --bad:#ff8a78; --warn:#e0b050; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font-body);margin:0;padding-block:20px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,textarea{font:inherit;color:inherit}
+h1,h2,h3,p,ul{margin:0}
+.shell{max-width:720px;margin:0 auto;display:grid;gap:16px}
+.muted{color:var(--muted)} .hint{font-size:13.5px;color:var(--muted)}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+.top h1{font:700 28px/1.1 var(--font-display);letter-spacing:-.025em}
+.sync{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-top:4px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.dot.ok{background:var(--good)} .dot.err{background:var(--bad)} .dot.busy{background:var(--warn)}
+.prog{grid-column:1/-1;display:grid;gap:5px}
+.prog-read{font-size:13px;color:var(--muted)} .prog-read b{color:var(--ink);font:500 15px var(--font-mono)}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar b{display:block;height:100%;background:var(--good);border-radius:99px}
+
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 18px;font-weight:600;color:var(--muted);cursor:pointer}
+.tab:hover{color:var(--ink)} .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:16px;min-width:0}
+.panel h2{font:600 17px/1.2 var(--font-display)}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 18px;font-weight:600;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn:hover{border-color:var(--muted)} .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.small{padding:8px 14px;font-size:14px}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.link{background:none;border:0;padding:2px 0;color:var(--accent);font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.link.muted{color:var(--muted)}
+kbd{font:500 11px var(--font-mono);border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.75}
+input[type=text],input[type=search],input[type=number],textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-width:0}
+textarea{resize:vertical}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.chk input{accent-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.msg{font-size:13.5px;color:var(--good);font-weight:500}
+
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.counts b{display:block;font:500 30px/1.1 var(--font-mono)}
+.counts span{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
+.opts{display:grid;gap:12px;margin-top:12px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:12px;align-items:center;font-size:14px}
+
+.meta{display:flex;gap:14px;align-items:center;font-size:13px;color:var(--muted)}
+.meta .link{margin-left:auto}
+.prompt{font:700 clamp(28px,6.5vw,42px)/1.08 var(--font-display);letter-spacing:-.025em;text-wrap:balance;overflow-wrap:anywhere}
+.timer{display:flex;gap:12px;align-items:center}
+.timer .bar{flex:1;height:6px}.timer .bar b{background:var(--accent);width:100%}.timer .bar b.low{background:var(--bad)}
+.timer .mono{width:2ch;text-align:right;color:var(--muted)}
+.try{display:flex;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none}
+.chips li{padding:5px 12px;border-radius:99px;background:var(--surface2);font-size:14px;overflow-wrap:anywhere}
+.big li{padding:7px 14px;font-size:16px;font-weight:500}
+.chips li.hit{outline:2px solid var(--good);background:transparent}
+.ask{font-weight:600;font-size:15px}
+.yn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.yn .btn{padding:14px}
+.yes{background:var(--good);border-color:var(--good);color:var(--on-good)}
+.no{color:var(--bad);border-color:var(--bad)}
+.suggest{box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 35%,transparent)}
+.hit-line{color:var(--good);font-weight:500}
+
+.addform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:10px}
+.search{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.search input{flex:1 1 200px}
+.list{display:grid;padding:0;list-style:none}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.item h3{font:600 16px/1.3 var(--font-display);margin-bottom:6px}
+.item.edit{display:block}
+.stack{display:grid;gap:10px}
+.stack label{font-size:13px;font-weight:600}
+.peek{background:none;border:1px dashed var(--line);border-radius:6px;padding:3px 12px;font-size:13px;color:var(--muted);cursor:pointer}
+.empty{padding:28px 0;color:var(--muted);text-align:center}
+.rl{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)} .rl:last-child{border-bottom:0}
+.rl h3{font:600 15px/1.3 var(--font-display)}
+
+@media (max-width:560px){
+  .addform{grid-template-columns:minmax(0,1fr)}
+  .item{grid-template-columns:minmax(0,1fr)}
+  .try{flex-direction:column}
+  .top h1{font-size:25px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="shell">
+  <header id="hdr" class="top"></header>
+  <nav id="tabs" class="tabs" role="tablist" aria-label="Sections"></nav>
+  <main id="view"></main>
+</div>
+
+<script type="application/json" id="seed">[{"id": "s1", "prompt": "Name something that can be knocked over", "answers": ["Petri Dish", "Punnet"]}, {"id": "s2", "prompt": "Name a watch brand", "answers": ["Urwerk", "Romain Jerome"]}, {"id": "s3", "prompt": "Name a European car brand", "answers": ["GTA Motor", "Nysa"]}, {"id": "s4", "prompt": "Name a fermented or pickled food", "answers": ["Pickled peaches", "Ogi"]}, {"id": "s5", "prompt": "Name something people turn upside down to empty", "answers": ["Primer can", "Paint mixing jug"]}, {"id": "s6", "prompt": "Name a famous trio", "answers": ["911", "Dinosaur Jr."]}, {"id": "s7", "prompt": "Name a landlocked country", "answers": ["Kosovo", "Burkina Faso"]}, {"id": "s8", "prompt": "Name a film character", "answers": ["Withnail"]}, {"id": "s9", "prompt": "Name something used to wash or style hair", "answers": ["Root lifter"]}, {"id": "s10", "prompt": "Name an Olympic Sport", "answers": ["Equestrian long jump", "Alpinism"]}, {"id": "s11", "prompt": "Name a solo sport", "answers": ["Underwater golf", "Jam skating"]}, {"id": "s12", "prompt": "Name a city on a major river", "answers": ["Mongu", "Kirensk"]}, {"id": "s13", "prompt": "Name a famous landmark in Paris", "answers": ["Passage des Panoramas"]}, {"id": "s14", "prompt": "Name something used to add crunch to food", "answers": ["Fried capers", "Fried sage", "Rock sugar"]}, {"id": "s15", "prompt": "Name a font", "answers": ["Wide Latin"]}, {"id": "s16", "prompt": "Name a mental health condition", "answers": ["Othello syndrome", "Koro"]}, {"id": "s17", "prompt": "Name a type of party", "answers": ["Booze cruise", "Gaudy"]}, {"id": "s18", "prompt": "Name a college sports team", "answers": ["Stetson Hatters", "Furman Paladins"]}, {"id": "s19", "prompt": "Name a famous fictional rabbit", "answers": ["Bonnie", "Usagi Yojimbo"]}, {"id": "s20", "prompt": "Name a stand-up comedian with a Netflix special", "answers": ["Luenell", "Joe Mande"]}, {"id": "s21", "prompt": "Name a river in the USA", "answers": ["Eleven Point River"]}, {"id": "s22", "prompt": "Name something people hold to keep their balance", "answers": ["Via Ferrata Cable", "Rope Tow"]}, {"id": "s23", "prompt": "Name something people press to make a sound", "answers": ["Joy Buzzer"]}, {"id": "s24", "prompt": "Name a word that means bad", "answers": ["Abominable"]}, {"id": "s25", "prompt": "Name a river in Asia", "answers": ["Kolyma River"]}, {"id": "s26", "prompt": "Name something that rises", "answers": ["Sap"]}, {"id": "s27", "prompt": "Name a sport played in snow", "answers": ["Wok Racing"]}, {"id": "s28", "prompt": "Name an old arcade game", "answers": ["Initial D"]}, {"id": "s29", "prompt": "Name one dance move", "answers": ["Box Step"]}, {"id": "s30", "prompt": "Name a hotel chain", "answers": ["APA Hotel"]}, {"id": "s31", "prompt": "Name a rainforest mammal", "answers": ["Rakali"]}, {"id": "s32", "prompt": "Name a muscle", "answers": ["Anconeus"]}, {"id": "s33", "prompt": "Name a US State with a coast", "answers": ["New Hampshire"]}, {"id": "s34", "prompt": "Name a phone brand", "answers": ["Gio"]}, {"id": "s35", "prompt": "Name a Japanese word everybody knows", "answers": ["Kimochi"]}, {"id": "s36", "prompt": "Name an egg dish", "answers": ["Kimchi Omelette"]}, {"id": "s37", "prompt": "Name an animated series", "answers": ["The Oblongs"]}, {"id": "s38", "prompt": "Name a move or trick in sport", "answers": ["Rushed behind"]}, {"id": "s39", "prompt": "Name a fashion designer", "answers": ["Bonnie Cashin", "Rami Al Ali"]}, {"id": "s40", "prompt": "Name a Nintendo Game Series", "answers": ["Famicom Detective Club"]}, {"id": "s41", "prompt": "Name a compound word with “book”", "answers": ["Booklouse"]}, {"id": "s42", "prompt": "Name a seed people eat", "answers": ["Bambara Groundnut"]}, {"id": "s43", "prompt": "Name an animal with gills", "answers": ["Tripod fish"]}, {"id": "s44", "prompt": "Name a film trilogy", "answers": ["Paradise trilogy", "Proletariat trilogy"]}, {"id": "s45", "prompt": "Name something people wear around their waist", "answers": ["Lamba", "Sulu"]}, {"id": "s46", "prompt": "Name something bitter", "answers": ["Bitter leaf"]}, {"id": "s47", "prompt": "Name a famous ship from history", "answers": ["Nonsuch", "Cygnet"]}, {"id": "s48", "prompt": "Name a music streaming service", "answers": ["Awa", "FLO"]}, {"id": "s49", "prompt": "Name a German word everybody knows", "answers": ["Fernweh", "Handschuh"]}, {"id": "s50", "prompt": "Name a symptom of a cold", "answers": ["Epiphora", "Acute coryza", "Subfebrile temperature"]}, {"id": "s51", "prompt": "Name a piece of ski gear", "answers": ["Ski straps", "Climbing skins"]}, {"id": "s52", "prompt": "Name a tennis term", "answers": ["Junk ball", "Squash shot"]}, {"id": "s53", "prompt": "Name a colour with 2 syllables", "answers": ["Fulvous", "Basil"]}, {"id": "s54", "prompt": "Name something that lives underground", "answers": ["Cave cricket", "Cicada killer"]}, {"id": "s55", "prompt": "Name a police show", "answers": ["Murder city", "The border"]}, {"id": "s56", "prompt": "Name a thing that happens in Summer", "answers": ["Ice delivery", "Lifeguarding"]}, {"id": "s57", "prompt": "Name a person with surname Taylor", "answers": ["Hudson Taylor"]}, {"id": "s58", "prompt": "Name a word that can follow star", "answers": ["Shell", "Drill", "Grass"]}, {"id": "s59", "prompt": "Name something you can pop", "answers": ["Clutch", "Squat"]}, {"id": "s60", "prompt": "Name a monster", "answers": ["Taotie", "Squonk"]}, {"id": "s61", "prompt": "Name a historical era", "answers": ["Caroline era", "Majapahit"]}, {"id": "s62", "prompt": "Name a greek god", "answers": ["Ersa", "Glycon"]}, {"id": "s63", "prompt": "Name a job on a ship", "answers": ["Donkey engine operator", "Bunkerman"]}, {"id": "s64", "prompt": "Name something measured in meters or km", "answers": ["Impact Crater", "Comet Tail", "Exclusive Economic Zone"]}, {"id": "s65", "prompt": "Name a celebrity who wears glasses", "answers": ["Barry Goldwater"]}, {"id": "s66", "prompt": "Name a snack in the movies", "answers": ["Goobers"]}, {"id": "s67", "prompt": "Name an animal that lives in the grasslands", "answers": ["White-tailed shrew"]}, {"id": "s68", "prompt": "Name a farm vehicle", "answers": ["Grape harvester", "Swather"]}, {"id": "s69", "prompt": "Name a game show host", "answers": ["Kirk Fogg", "Henry Kelly"]}, {"id": "s70", "prompt": "Name a job that uses a ladder", "answers": ["Billboard Installer"]}, {"id": "s71", "prompt": "Name a college sport", "answers": ["Underwater rugby"]}, {"id": "s72", "prompt": "Name a French word everybody knows", "answers": ["Stylo"]}, {"id": "s73", "prompt": "Name a word that means fast", "answers": ["Volant"]}, {"id": "s74", "prompt": "Name a term for endearment", "answers": ["Jigaram", "Cabbage", "Muffin"]}, {"id": "s75", "prompt": "Name a job that requires a uniform", "answers": ["King’s bargemaster"]}, {"id": "s76", "prompt": "Name an animal with a four-letter name", "answers": ["Tahr"]}, {"id": "s77", "prompt": "Name a hand tool", "answers": ["Swivel knife", "Froe"]}, {"id": "s78", "prompt": "Name an example of a TV show set in school", "answers": ["Pearl"]}, {"id": "s79", "prompt": "Name a famous number of constant", "answers": ["Belphegor’s Prime"]}, {"id": "s80", "prompt": "Name a job at an office", "answers": ["Actuary"]}, {"id": "s81", "prompt": "Name a style of pizza", "answers": ["Pinsa"]}, {"id": "s82", "prompt": "Name one compound word with Fire in it", "answers": ["Firepink"]}, {"id": "s83", "prompt": "Name one literary genre", "answers": ["Bildungsroman"]}, {"id": "s84", "prompt": "Name one animal that has a shell or armour", "answers": ["Pill millipede"]}, {"id": "s85", "prompt": "Name one public holiday", "answers": ["Thaipusam"]}, {"id": "s86", "prompt": "Name one body of water in Europe", "answers": ["Lake Ohrid", "Lake Inari"]}, {"id": "s87", "prompt": "Name a movie with a talking animal", "answers": ["Gordy"]}, {"id": "s88", "prompt": "Name a bone in the body", "answers": ["Wormian bone"]}, {"id": "s89", "prompt": "Name a vitamin or mineral", "answers": ["Mobydenium"]}, {"id": "s90", "prompt": "Name an invention", "answers": ["Diving bell", "Theremin"]}, {"id": "s91", "prompt": "Name a dish made with cheese", "answers": ["Cheese souffle pancake"]}, {"id": "s92", "prompt": "Name a children’s book", "answers": ["Lentil", "Petunia"]}, {"id": "s93", "prompt": "Name a character from Cars", "answers": ["Mary", "Leland Turbo"]}, {"id": "s94", "prompt": "Name one thing people print at home", "answers": ["Papercraft pattern"]}, {"id": "s95", "prompt": "Name a thing a kid brings to class", "answers": ["Glockenspiel"]}, {"id": "s96", "prompt": "Name something you can save", "answers": ["God Save the King/Queen 👍"]}, {"id": "s97", "prompt": "Name a villain", "answers": ["Steerpike", "Harry Powell"]}, {"id": "s98", "prompt": "Name a programming language", "answers": ["Goo", "Snow"]}, {"id": "s99", "prompt": "Name something the Ancient Greeks gave us", "answers": ["Historiography", "Atomism"]}, {"id": "s100", "prompt": "Name a job in a restaurant", "answers": ["Chef de Froid", "Commis de Salle"]}, {"id": "s101", "prompt": "Name a clothing item for summer", "answers": ["Kaftan"]}, {"id": "s102", "prompt": "Name a cheese with a soft interior", "answers": ["Mato"]}, {"id": "s103", "prompt": "Name a soccer position", "answers": ["Wide eight", "Inverted ten"]}, {"id": "s104", "prompt": "Name something made of plastic", "answers": ["Blood tube cap"]}, {"id": "s105", "prompt": "Name a type of light", "answers": ["Cherenkov radiation"]}, {"id": "s106", "prompt": "Name a historical profession", "answers": ["Xylographer", "Tufthunter"]}, {"id": "s107", "prompt": "Name an NFL quarterback", "answers": ["David Carr", "Kyle Orton"]}, {"id": "s108", "prompt": "Name something tiny", "answers": ["Viroid"]}, {"id": "s109", "prompt": "Name a venomous snake", "answers": ["Baja California rattlesnake"]}, {"id": "s110", "prompt": "Name something that gets louder as it approaches", "answers": ["Sugarcane harvester"]}, {"id": "s111", "prompt": "Name something the 1990s are known for", "answers": ["Lisa Davis"]}, {"id": "s112", "prompt": "Name a cooking technique", "answers": ["Stone Boiling"]}, {"id": "s113", "prompt": "Name a film based on a children’s book", "answers": ["Swallows and Amazons"]}, {"id": "s114", "prompt": "Name a pancake or flatbread from any cuisine", "answers": ["Socca"]}, {"id": "s115", "prompt": "Name a rock", "answers": ["Hawaiite", "Jadeitite"]}, {"id": "s116", "prompt": "Name a TV Villain", "answers": ["Mole Man"]}, {"id": "s117", "prompt": "Name a colour ending in -e", "answers": ["Sanguine", "Argentine"]}, {"id": "s118", "prompt": "Name a sea", "answers": ["Sea of Vapours"]}, {"id": "s119", "prompt": "Name a shoe brand", "answers": ["Halflinger"]}, {"id": "s120", "prompt": "Name a famous painter", "answers": ["Ivan Albright"]}, {"id": "s121", "prompt": "Name le TV Genre", "answers": ["Gong’an"]}, {"id": "s122", "prompt": "Name a religion", "answers": ["Branch Davidians"]}, {"id": "s123", "prompt": "Name a video game from the 2010s", "answers": ["Tartarus"]}, {"id": "s124", "prompt": "Name a drink people serve in a jug", "answers": ["Matcha latte"]}, {"id": "s125", "prompt": "Name an animated movie character", "answers": ["Holly"]}, {"id": "s126", "prompt": "Name a snack brand", "answers": ["Chippy"]}, {"id": "s127", "prompt": "Name a religious festival", "answers": ["Peñafrancia Festical"]}, {"id": "s128", "prompt": "Name a character from Friends", "answers": ["Pat"]}]</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- state ---------- */
+const SEED=(function(){try{return JSON.parse(document.getElementById('seed').textContent)}catch(e){return[]}})();
+const SEED_IDS=new Set(SEED.map(s=>s.id));
+const DAYS=[0,1,3,7,14,30];            /* review gap in days after each consecutive yes */
+const LS_KEY='krillion-deep-cuts-v1';
+const S={prog:{},user:{},prefs:{newPer:10,secs:25,timed:true,typed:true,_ts:0},sync:'connecting'};
+const SUPABASE_URL='https://zbwfjhspadodkysvleno.supabase.co';
+const SUPABASE_KEY='sb_publishable_JTgAnBmY-z1lwMho3nlKiw_ZNSTdPt6';
+let supabase=null, channel=null;
+let D=[],BY={};
+const UI={tab:'study',opts:false,np:'',na:'',nb:'',batch:false,msg:'',undo:null,q:'',hide:false,open:new Set(),editing:null,confirmDel:null};
+let SES=null,LAST=null;
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayIdx=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|a|an) /,'');
+const keyOf=s=>norm(s)||String(s).trim().toLowerCase();
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function lev(a,b){
+  if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;
+  let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}
+  return p[b.length];
+}
+function matchAnswer(card,typed){
+  const t=norm(typed);if(!t)return null;
+  for(const a of card.answers)if(norm(a)===t)return a;
+  for(const a of card.answers){
+    const n=norm(a);if(!n)continue;
+    const max=Math.max(n.length,t.length),lim=max>=12?3:max>=8?2:max>=5?1:0;
+    if(lim&&lev(n,t)<=lim)return a;
+    if(t.length>=4&&n.startsWith(t)&&t.length/n.length>=.6)return a;
+    if(n.length>=4&&t.startsWith(n)&&n.length/t.length>=.6)return a;
+  }
+  return null;
+}
+function dedupe(list){const seen=new Set(),out=[];list.forEach(a=>{a=String(a).trim();if(!a)return;const k=keyOf(a);if(seen.has(k))return;seen.add(k);out.push(a)});return out}
+function parseBatch(text){
+  const items=[];let skipped=0;
+  text.replace(/\r/g,'').split(/\n\s*\n/).forEach(block=>{
+    const lines=block.split('\n').map(l=>l.trim()).filter(Boolean);
+    if(!lines.length)return;
+    const answers=dedupe(lines.slice(1).join(',').split(','));
+    if(lines.length<2||!answers.length){skipped++;return}
+    items.push({prompt:lines[0],answers});
+  });
+  return{items,skipped};
+}
+const chips=(list,cls)=>'<ul class="chips'+(cls?' '+cls:'')+'">'+list.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>';
+
+/* ---------- deck ---------- */
+function deck(){
+  const out=[],seen=new Set();
+  SEED.forEach(s=>{
+    const o=S.user[s.id];seen.add(s.id);
+    if(o&&o.deleted)return;
+    const ed=!!(o&&Array.isArray(o.answers)&&typeof o.prompt==='string');
+    out.push({id:s.id,prompt:ed?o.prompt:s.prompt,answers:ed?o.answers:s.answers});
+  });
+  Object.keys(S.user).filter(id=>!seen.has(id)).map(id=>S.user[id])
+    .filter(c=>c&&!c.deleted&&typeof c.prompt==='string'&&Array.isArray(c.answers))
+    .sort((a,b)=>(a.ts||0)-(b.ts||0))
+    .forEach(c=>out.push({id:c.id,prompt:c.prompt,answers:c.answers}));
+  return out;
+}
+function afterDeckChange(){D=deck();BY={};D.forEach(c=>{BY[c.id]=c});saveLocal()}
+const box=id=>{const p=S.prog[id];return p?p[0]:0};
+const isNew=id=>{const p=S.prog[id];return !p||!p[2]};
+const isDue=(id,t)=>{const p=S.prog[id];return !!(p&&p[2]&&p[1]<=t)};
+function counts(){
+  const t=todayIdx(),r={due:0,nw:0,learned:0,total:D.length};
+  D.forEach(c=>{if(isNew(c.id))r.nw++;else{if(isDue(c.id,t))r.due++;if(box(c.id)>=2)r.learned++}});
+  return r;
+}
+function applyRating(id,ok){
+  const t=todayIdx(),cur=S.prog[id]||[0,t,0,0,0];
+  let b=cur[0],d=t,l=cur[3];
+  if(ok){b=Math.min(5,b+1);d=t+DAYS[b]}else{b=0;l++}
+  S.prog[id]=[b,d,cur[2]+1,l,Date.now()];
+  pushDoc('prog',{m:S.prog});
+}
+function buildQueue(mode){
+  if(mode==='all')return shuffle(D.map(c=>c.id));
+  const t=todayIdx();
+  const due=D.filter(c=>isDue(c.id,t)).sort((a,b)=>S.prog[a.id][1]-S.prog[b.id][1]).map(c=>c.id);
+  const nw=shuffle(D.filter(c=>isNew(c.id)).map(c=>c.id)).slice(0,Math.max(0,+S.prefs.newPer||0));
+  return due.concat(nw);
+}
+
+/* ---------- storage: progress is private, prompts are shared ---------- */
+function saveLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify({prog:S.prog,user:S.user,prefs:S.prefs}))}catch(e){}}
+function loadLocal(){
+  try{const j=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(!j)return;
+    if(j.prog)S.prog=j.prog;if(j.user)S.user=j.user;if(j.prefs)Object.assign(S.prefs,j.prefs)}catch(e){}
+}
+const canEditDeck=()=>true;
+function syncHTML(){
+  const labels={connecting:['','Connecting to shared deck…'],online:['good','Shared deck synced'],offline:['bad','Offline — changes saved on this device']};
+  const v=labels[S.sync]||labels.connecting;
+  return'<span class="dot '+v[0]+'"></span>'+v[1];
+}
+function setSync(state){S.sync=state;const el=$('sync');if(el)el.innerHTML=syncHTML()}
+// Study progress and preferences stay on this device. Only card changes go to Supabase.
+function pushDoc(){saveLocal()}
+function rowFromCard(c){return{id:c.id,prompt:c.prompt,answers:c.answers,deleted:!!c.deleted,updated_at:Number(c.ts)||Date.now()}}
+async function saveSharedCard(c){
+  saveLocal();
+  if(!supabase){setSync('offline');return}
+  const {error}=await supabase.from('cards').upsert(rowFromCard(c),{onConflict:'id'});
+  if(error){console.error('Supabase save failed:',error);setSync('offline')}
+  else setSync('online');
+}
+async function initSupabase(){
+  try{
+    if(!window.supabase||!window.supabase.createClient)throw new Error('Supabase library did not load');
+    supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    const {data,error}=await supabase.from('cards').select('id,prompt,answers,deleted,updated_at');
+    if(error)throw error;
+    const remoteIds=new Set();
+    (data||[]).forEach(row=>{
+      remoteIds.add(row.id);
+      const remote={id:row.id,prompt:row.prompt,answers:Array.isArray(row.answers)?row.answers:[],deleted:!!row.deleted,ts:Number(row.updated_at)||0};
+      const local=S.user[row.id];
+      if(!local||(remote.ts>(Number(local.ts)||0)))S.user[row.id]=remote;
+      else if((Number(local.ts)||0)>remote.ts)saveSharedCard(local);
+    });
+    // Upload locally saved cards that have not reached the shared database yet.
+    Object.values(S.user).forEach(c=>{if(c&&!remoteIds.has(c.id))saveSharedCard(c)});
+    afterDeckChange();render();setSync('online');
+    channel=supabase.channel('shared-cards')
+      .on('postgres_changes',{event:'*',schema:'public',table:'cards'},payload=>{
+        if(payload.eventType==='DELETE'||!payload.new)return;
+        const row=payload.new,ts=Number(row.updated_at)||0,old=S.user[row.id];
+        if(old&&(Number(old.ts)||0)>=ts)return;
+        S.user[row.id]={id:row.id,prompt:row.prompt,answers:Array.isArray(row.answers)?row.answers:[],deleted:!!row.deleted,ts};
+        afterDeckChange();render();setSync('online');
+      }).subscribe(status=>{if(status==='SUBSCRIBED')setSync('online');else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setSync('offline')});
+  }catch(err){console.error('Supabase connection failed:',err);setSync('offline')}
+}
+
+/* ---------- card changes ---------- */
+function saveCard(id,prompt,answers){
+  S.user[id]={id,prompt,answers,seed:SEED_IDS.has(id),deleted:false,ts:Date.now()};
+  afterDeckChange();saveSharedCard(S.user[id]);
+}
+function deleteCard(id){
+  const c=BY[id];if(!c)return;
+  S.user[id]={id,prompt:c.prompt,answers:c.answers,seed:SEED_IDS.has(id),deleted:true,ts:Date.now()};
+  afterDeckChange();saveSharedCard(S.user[id]);
+}
+function addCard(prompt,answers){
+  prompt=prompt.trim();answers=dedupe(answers);
+  if(!prompt||!answers.length)return'empty';
+  const ex=D.find(c=>keyOf(c.prompt)===keyOf(prompt));
+  if(ex){
+    const merged=dedupe(ex.answers.concat(answers));
+    if(merged.length===ex.answers.length)return'same';
+    saveCard(ex.id,ex.prompt,merged);return'merged';
+  }
+  saveCard('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),prompt,answers);return'new';
+}
+
+/* ---------- timer ---------- */
+let TM=null;
+const stopTimer=()=>{if(TM){clearInterval(TM);TM=null}};
+const secs=()=>Math.min(120,Math.max(5,+S.prefs.secs||25));
+function startTimer(onEnd){
+  stopTimer();const total=secs()*1e3,end=Date.now()+total;
+  const tick=()=>{
+    const left=Math.max(0,end-Date.now()),f=$('tfill'),n=$('tnum');
+    if(f){f.style.width=(left/total*100)+'%';f.classList.toggle('low',left<=5e3)}
+    if(n)n.textContent=Math.ceil(left/1e3);
+    if(left<=0){stopTimer();onEnd()}
+  };
+  tick();TM=setInterval(tick,100);
+}
+const focusLater=id=>setTimeout(()=>{const el=$(id);if(el)el.focus({preventScroll:true})},0);
+
+/* ---------- shell ---------- */
+function renderHeader(){
+  const c=counts(),pct=c.total?c.learned/c.total*100:0;
+  $('hdr').innerHTML='<div><h1>Krillion study deck</h1><div class="sync" id="sync">'+syncHTML()+'</div></div>'+
+    (canEditDeck()?'<button class="btn small primary" data-act="goadd">+ Add prompt</button>':'')+
+    '<div class="prog"><div class="prog-read"><b>'+c.learned+'</b> of '+c.total+' learned</div><div class="bar"><b style="width:'+pct+'%"></b></div></div>';
+}
+function renderTabs(){
+  $('tabs').innerHTML=[['study','Study'],['deck','Deck']].map(t=>'<button class="tab" role="tab" data-act="tab" data-tab="'+t[0]+'" aria-selected="'+(UI.tab===t[0])+'">'+t[1]+'</button>').join('');
+}
+function renderView(){$('view').innerHTML=UI.tab==='study'?viewStudy():viewDeck()}
+function render(){renderHeader();renderTabs();renderView();if(UI.tab==='study'&&SES&&SES.stage==='ask')armAsk()}
+function busy(){
+  if(SES&&SES.stage!=='done')return true;
+  if(UI.editing)return true;
+  const a=document.activeElement;
+  return !!(a&&$('view').contains(a)&&/^(input|textarea)$/i.test(a.tagName));
+}
+function softRefresh(){renderHeader();if(!busy())renderView()}
+function setTab(t){
+  if(t===UI.tab)return;
+  stopTimer();UI.tab=t;UI.msg='';render();
+}
+
+/* ---------- study ---------- */
+function viewStudy(){
+  if(!SES)return idle();
+  if(SES.stage==='done')return done();
+  const c=BY[SES.queue[SES.i]];if(!c){SES=null;return idle()}
+  return SES.stage==='ask'?ask(c):reveal(c);
+}
+function idle(){
+  const c=counts(),p=S.prefs,plan=c.due+Math.min(+p.newPer||0,c.nw);
+  if(!c.total)return'<section class="panel"><h2>The deck is empty</h2><p class="hint">Add your first prompt in the Deck tab.</p></section>';
+  return'<section class="panel"><div class="counts"><div><b>'+c.due+'</b><span>Due</span></div><div><b>'+c.nw+'</b><span>New</span></div><div><b>'+c.learned+'</b><span>Learned</span></div></div>'+
+    '<div class="row"><button class="btn primary" data-act="start" data-mode="due"'+(plan?'':' disabled')+'>'+(plan?'Study '+plan+' card'+(plan===1?'':'s'):'Nothing due')+'</button>'+
+    '<button class="btn" data-act="start" data-mode="all">Shuffle all '+c.total+'</button></div>'+
+    '<p class="hint">Think of the rarest answer you can, reveal, then mark yes or no. Misses come back sooner. Shuffle all is free practice and does not change your schedule.</p>'+
+    (LAST?'<p class="hint">Last session: '+LAST.yes+' yes, '+LAST.no+' no.</p>':'')+
+    '<details id="opts"'+(UI.opts?' open':'')+'><summary>Options</summary><div class="opts">'+
+    '<label class="opt">New cards per session<input type="number" min="0" max="100" data-pref="newPer" value="'+(+p.newPer||0)+'"></label>'+
+    '<label class="opt">Seconds per prompt<input type="number" min="5" max="120" data-pref="secs" value="'+secs()+'"></label>'+
+    '<label class="chk"><input type="checkbox" data-pref="timed"'+(p.timed?' checked':'')+'> Timer, like the real game</label>'+
+    '<label class="chk"><input type="checkbox" data-pref="typed"'+(p.typed?' checked':'')+'> Type a guess before revealing</label></div></details></section>';
+}
+function meta(){return'<div class="meta"><span class="mono">'+(SES.i+1)+' / '+SES.queue.length+'</span><button class="link muted" data-act="end">End session</button></div>'}
+function ask(c){
+  const p=S.prefs;
+  return'<section class="panel">'+meta()+'<h2 class="prompt">'+esc(c.prompt)+'</h2>'+
+    (p.timed?'<div class="timer" aria-hidden="true"><div class="bar"><b id="tfill"></b></div><span class="mono" id="tnum">'+secs()+'</span></div>':'')+
+    (p.typed?'<form class="try" data-form="try"><input type="text" id="try" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your best guess" aria-label="Your guess"><button class="btn" type="submit">Check</button></form>':'')+
+    '<div class="row"><button class="btn primary" data-act="reveal">Reveal <kbd>Space</kbd></button></div></section>';
+}
+function reveal(c){
+  let line='';
+  if(SES.typed)line=SES.matched
+    ?'<p class="hit-line">You typed <strong>'+esc(SES.typed)+'</strong>, which is on the card.</p>'
+    :'<p class="hint">&ldquo;'+esc(SES.typed)+'&rdquo; is not on this card.'+(canEditDeck()?' <button class="link" data-act="add-typed">Add it</button>':'')+'</p>';
+  const list='<ul class="chips big">'+c.answers.map(a=>'<li'+(SES.matched&&a===SES.matched?' class="hit"':'')+'>'+esc(a)+'</li>').join('')+'</ul>';
+  return'<section class="panel">'+meta()+'<h2 class="prompt">'+esc(c.prompt)+'</h2>'+line+list+
+    '<p class="ask">Did you have it?</p><div class="yn"><button class="btn no" data-act="rate" data-r="no">No <kbd>N</kbd></button>'+
+    '<button class="btn yes'+(SES.matched?' suggest':'')+'" data-act="rate" data-r="yes">Yes <kbd>Y</kbd></button></div></section>';
+}
+function done(){
+  const missed=Array.from(new Set(SES.missed)).map(id=>BY[id]).filter(Boolean);
+  return'<section class="panel"><h2>Session complete</h2><div class="counts"><div><b>'+SES.yes+'</b><span>Yes</span></div><div><b>'+SES.no+'</b><span>No</span></div><div><b>'+counts().learned+'</b><span>Learned</span></div></div>'+
+    (missed.length?'<div><h2>Missed</h2>'+missed.map(c=>'<div class="rl"><h3>'+esc(c.prompt)+'</h3>'+chips(c.answers)+'</div>').join('')+'</div>':'')+
+    '<div class="row"><button class="btn primary" data-act="finish">Done</button></div></section>';
+}
+function startSession(mode){
+  const queue=buildQueue(mode);if(!queue.length)return;
+  SES={mode,queue,i:0,stage:'ask',typed:'',matched:null,yes:0,no:0,missed:[],requeues:{}};
+  renderView();armAsk();
+}
+function armAsk(){
+  if(S.prefs.typed)focusLater('try');
+  if(S.prefs.timed)startTimer(revealNow);
+}
+function revealNow(){
+  if(!SES||SES.stage!=='ask')return;
+  const c=BY[SES.queue[SES.i]];if(!c)return;
+  const inp=$('try'),v=inp?inp.value.trim():'';
+  SES.typed=v;SES.matched=v?matchAnswer(c,v):null;SES.stage='revealed';
+  stopTimer();renderView();
+}
+function rate(r){
+  if(!SES||SES.stage!=='revealed')return;
+  const id=SES.queue[SES.i],ok=r==='yes';
+  if(ok)SES.yes++;else SES.no++;
+  if(SES.mode==='due')applyRating(id,ok);
+  if(!ok){
+    SES.missed.push(id);SES.requeues[id]=(SES.requeues[id]||0)+1;
+    if(SES.requeues[id]<=2)SES.queue.splice(Math.min(SES.i+4,SES.queue.length),0,id);
+  }
+  SES.i++;
+  if(SES.i>=SES.queue.length){SES.stage='done';LAST={yes:SES.yes,no:SES.no};stopTimer();renderHeader();renderView();return}
+  SES.stage='ask';SES.typed='';SES.matched=null;
+  renderHeader();renderView();armAsk();
+}
+
+/* ---------- deck tab ---------- */
+function items(){
+  const q=UI.q.trim().toLowerCase();
+  return q?D.filter(c=>(c.prompt+' '+c.answers.join(' ')).toLowerCase().indexOf(q)>=0):D;
+}
+function itemHTML(c){
+  if(UI.editing===c.id)return editHTML(c);
+  const shown=!UI.hide||UI.open.has(c.id);
+  return'<li class="item"><div><h3>'+esc(c.prompt)+'</h3>'+
+    (shown?chips(c.answers):'<button class="peek" data-act="peek" data-id="'+esc(c.id)+'">Show answers</button>')+'</div>'+
+    (canEditDeck()?'<button class="link" data-act="edit" data-id="'+esc(c.id)+'">Edit</button>':'')+'</li>';
+}
+function editHTML(c){
+  const id=esc(c.id);
+  return'<li class="item edit"><form class="stack" data-form="edit" data-id="'+id+'"><label for="ed-p">Prompt</label><input type="text" id="ed-p" value="'+esc(c.prompt)+'" required>'+
+    '<label for="ed-a">Answers, one per line</label><textarea id="ed-a" rows="'+Math.max(3,c.answers.length+1)+'">'+esc(c.answers.join('\n'))+'</textarea>'+
+    '<div class="row"><button class="btn primary small" type="submit">Save</button><button class="btn small" type="button" data-act="edit-cancel">Cancel</button>'+
+    (UI.confirmDel===c.id
+      ?'<span class="hint">Delete this prompt?</span><button class="btn danger small" type="button" data-act="del-yes" data-id="'+id+'">Delete</button><button class="btn small" type="button" data-act="del-no">Keep</button>'
+      :'<button class="btn danger small" type="button" data-act="del-ask" data-id="'+id+'">Delete</button>')+'</div></form></li>';
+}
+function listHTML(){const l=items();return l.length?l.map(itemHTML).join(''):'<li class="empty">No prompts match.</li>'}
+function renderList(){
+  const l=$('list');if(l)l.innerHTML=listHTML();
+  const n=$('count');if(n)n.textContent=items().length+' of '+D.length;
+}
+function viewDeck(){
+  const ed=canEditDeck();
+  const add=ed?'<section class="panel"><h2>Add a prompt</h2>'+
+    '<form class="addform" data-form="add"><input type="text" id="np" autocomplete="off" placeholder="Name a type of knot" aria-label="Prompt" value="'+esc(UI.np)+'">'+
+    '<input type="text" id="na" autocomplete="off" placeholder="Answers, separated by commas" aria-label="Answers" value="'+esc(UI.na)+'"><button class="btn primary" type="submit">Add</button></form>'+
+    '<div><button class="link" data-act="batch">'+(UI.batch?'Hide bulk add':'Paste several at once')+'</button></div>'+
+    (UI.batch?'<form class="stack" data-form="bulk"><label for="nb">One prompt per block: the prompt on the first line, answers on the next, blank line between blocks</label><textarea id="nb" rows="8" placeholder="Name a type of knot&#10;Zeppelin bend, Bowline on a bight&#10;&#10;Name a cloud type&#10;Fallstreak hole, Kelvin-Helmholtz">'+esc(UI.nb)+'</textarea><div class="row"><button class="btn primary small" type="submit">Add all</button></div></form>':'')+
+    (UI.msg?'<p class="msg" role="status">'+UI.msg+'</p>':'')+'</section>'
+    :'<p class="hint">You can view this deck but not edit it. Ask the owner for edit access.</p>'+(UI.msg?'<p class="msg" role="status">'+UI.msg+'</p>':'');
+  return add+'<div class="search"><input type="search" id="q" placeholder="Search prompts and answers" value="'+esc(UI.q)+'" aria-label="Search"><label class="chk"><input type="checkbox" id="hide"'+(UI.hide?' checked':'')+'> Hide answers</label><span class="hint" id="count">'+items().length+' of '+D.length+'</span></div>'+
+    '<ul class="list" id="list">'+listHTML()+'</ul>';
+}
+const flash=(text,undoId)=>{UI.msg=esc(text)+(undoId?' <button class="link" data-act="undo" data-id="'+esc(undoId)+'">Undo</button>':'');UI.undo=undoId||null};
+
+/* ---------- events ---------- */
+const ACT={
+  tab(el){setTab(el.dataset.tab)},
+  goadd(){if(UI.tab!=='deck'){stopTimer();UI.tab='deck';UI.msg='';render()}focusLater('np')},
+  start(el){startSession(el.dataset.mode)},
+  reveal(){revealNow()},
+  rate(el){rate(el.dataset.r)},
+  'add-typed'(){
+    if(!SES||!SES.typed)return;const c=BY[SES.queue[SES.i]];if(!c)return;
+    const m=dedupe(c.answers.concat([SES.typed]));
+    if(m.length!==c.answers.length)saveCard(c.id,c.prompt,m);
+    SES.matched=SES.typed;renderView();
+  },
+  end(){stopTimer();if(SES&&SES.i>0){SES.stage='done';LAST={yes:SES.yes,no:SES.no}}else SES=null;renderHeader();renderView()},
+  finish(){SES=null;renderHeader();renderView()},
+  batch(){UI.batch=!UI.batch;renderView();if(UI.batch)focusLater('nb')},
+  peek(el){UI.open.add(el.dataset.id);renderList()},
+  edit(el){UI.editing=el.dataset.id;UI.confirmDel=null;UI.msg='';renderView();focusLater('ed-p')},
+  'edit-cancel'(){UI.editing=null;UI.confirmDel=null;renderView()},
+  'del-ask'(el){UI.confirmDel=el.dataset.id;renderView()},
+  'del-no'(){UI.confirmDel=null;renderView()},
+  'del-yes'(el){const id=el.dataset.id;deleteCard(id);UI.editing=null;UI.confirmDel=null;flash('Prompt deleted.',id);render()},
+  undo(el){
+    const id=el.dataset.id,o=S.user[id];
+    if(o&&o.deleted){S.user[id]={...o,deleted:false,ts:Date.now()};afterDeckChange();pushDoc('card_'+id,S.user[id])}
+    flash('Prompt restored.');render();
+  }
+};
+const FORM={
+  try(){revealNow()},
+  add(){
+    const p=$('np').value,a=$('na').value;
+    const r=addCard(p,a.split(/[,\n]/));
+    if(r==='new'||r==='merged'){UI.np='';UI.na=''}
+    flash(r==='new'?'Added "'+p.trim()+'".':r==='merged'?'That prompt already existed, so the new answers were added to it.':r==='same'?'That prompt and those answers are already in the deck.':'Enter a prompt and at least one answer.');
+    render();focusLater('np');
+  },
+  bulk(){
+    const{items:list,skipped}=parseBatch($('nb').value);
+    let n=0,m=0;list.forEach(it=>{const r=addCard(it.prompt,it.answers);if(r==='new')n++;else if(r==='merged')m++});
+    if(n||m)UI.nb='';
+    flash('Added '+n+' new prompt'+(n===1?'':'s')+(m?', extended '+m+' existing':'')+(skipped?'. Skipped '+skipped+' block'+(skipped===1?'':'s')+' without answers':'')+'.');
+    render();
+  },
+  edit(f){
+    const id=f.dataset.id,p=$('ed-p').value.trim(),a=dedupe($('ed-a').value.split('\n'));
+    if(!p||!a.length){flash('A prompt needs a title and at least one answer.');renderView();return}
+    saveCard(id,p,a);UI.editing=null;flash('Saved.');render();
+  }
+};
+const shell=document.querySelector('.shell');
+shell.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&ACT[el.dataset.act])ACT[el.dataset.act](el)});
+shell.addEventListener('submit',e=>{e.preventDefault();const f=FORM[e.target.dataset.form];if(f)f(e.target)});
+shell.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='q'){UI.q=e.target.value;renderList()}
+  else if(id==='np')UI.np=e.target.value;
+  else if(id==='na')UI.na=e.target.value;
+  else if(id==='nb')UI.nb=e.target.value;
+});
+shell.addEventListener('change',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.pref;
+  if(t.id==='hide'){UI.hide=t.checked;UI.open.clear();renderList();return}
+  if(!k)return;
+  if(t.type==='checkbox')S.prefs[k]=t.checked;
+  else{let v=parseInt(t.value,10);if(isNaN(v))v=k==='secs'?25:10;S.prefs[k]=k==='secs'?Math.min(120,Math.max(5,v)):Math.min(100,Math.max(0,v));t.value=S.prefs[k]}
+  S.prefs._ts=Date.now();pushDoc('prefs',{v:S.prefs});
+  if(k==='newPer')renderView();
+});
+shell.addEventListener('toggle',e=>{if(e.target.id==='opts')UI.opts=e.target.open},true);
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||UI.tab!=='study'||!SES)return;
+  const tag=(e.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea')return;
+  const k=e.key.toLowerCase();
+  if(SES.stage==='ask'&&(k===' '||k==='enter')&&tag!=='button'){e.preventDefault();revealNow()}
+  else if(SES.stage==='revealed'){if(k==='y')rate('yes');else if(k==='n')rate('no')}
+});
+
+/* ---------- boot ---------- */
+loadLocal();afterDeckChange();render();initSupabase();
+})();
+</script>
+
+</body></html>
